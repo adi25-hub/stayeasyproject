@@ -1,0 +1,319 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ hotel.name }} - StayEase{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div class="container">
+        <h1 class="display-4">{{ hotel.name }}</h1>
+        <p class="lead">
+            <i class="fas fa-map-marker-alt me-2"></i>{{ hotel.city }}
+            {% if hotel.approved %}
+                <span class="badge badge-approved ms-3">Approved</span>
+            {% else %}
+                <span class="badge badge-pending ms-3">Pending Approval</span>
+            {% endif %}
+        </p>
+    </div>
+</div>
+
+<!-- Hotel Details -->
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <!-- Main Content -->
+            <div class="col-lg-8">
+                <!-- Hotel Image -->
+                <div class="mb-4">
+                    {% if hotel.image %}
+                        <img src="{{ hotel.image }}" alt="{{ hotel.name }}" class="img-fluid rounded" style="width: 100%; height: 400px; object-fit: cover;">
+                    {% else %}
+                        <div class="hotel-detail-img" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-hotel fa-5x text-white"></i>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Description -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">About This Hotel</h4>
+                        <p class="card-text">{{ hotel.description }}</p>
+                    </div>
+                </div>
+
+                <!-- Hotel Gallery -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title mb-4">
+                            <i class="fas fa-images me-2"></i>Hotel Gallery
+                        </h4>
+                        {% if hotel.gallery.all %}
+                            <div class="row g-3">
+                                {% for gallery_image in hotel.gallery.all %}
+                                    <div class="col-md-4 col-sm-6">
+                                        <div class="gallery-item">
+                                            <img src="{{ gallery_image.image.url }}" 
+                                                 alt="{{ gallery_image.caption|default:hotel.name }}" 
+                                                 class="img-fluid rounded"
+                                                 style="width: 100%; height: 200px; object-fit: cover; cursor: pointer;"
+                                                 data-bs-toggle="modal" 
+                                                 data-bs-target="#galleryModal"
+                                                 onclick="showGalleryImage('{{ gallery_image.image.url }}')">
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="text-center py-4">
+                                <i class="fas fa-images fa-3x text-muted mb-3"></i>
+                                <p class="text-muted">No gallery images available yet.</p>
+                                {% if user == hotel.owner or user.is_superuser %}
+                                    <p class="small text-muted">Add images through the admin panel</p>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Location -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">
+                            <i class="fas fa-map-marker-alt me-2"></i>Location
+                        </h4>
+                        <p class="card-text">{{ hotel.address }}</p>
+                        <p class="card-text"><strong>City:</strong> {{ hotel.city }}</p>
+                    </div>
+                </div>
+
+                <!-- Amenities -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title mb-4">Amenities</h4>
+                        <div class="row g-3">
+                            <div class="col-6 col-md-4">
+                                <div class="text-center">
+                                    <div class="amenity-icon mx-auto">
+                                        <i class="fas fa-wifi"></i>
+                                    </div>
+                                    <span>Free WiFi</span>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="text-center">
+                                    <div class="amenity-icon mx-auto">
+                                        <i class="fas fa-parking"></i>
+                                    </div>
+                                    <span>Parking</span>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="text-center">
+                                    <div class="amenity-icon mx-auto">
+                                        <i class="fas fa-swimming-pool"></i>
+                                    </div>
+                                    <span>Pool</span>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="text-center">
+                                    <div class="amenity-icon mx-auto">
+                                        <i class="fas fa-dumbbell"></i>
+                                    </div>
+                                    <span>Gym</span>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="text-center">
+                                    <div class="amenity-icon mx-auto">
+                                        <i class="fas fa-utensils"></i>
+                                    </div>
+                                    <span>Restaurant</span>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="text-center">
+                                    <div class="amenity-icon mx-auto">
+                                        <i class="fas fa-concierge-bell"></i>
+                                    </div>
+                                    <span>Room Service</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reviews -->
+                <div class="card">
+                    <div class="card-body">
+                        <h4 class="card-title">Reviews & Ratings</h4>
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="hotel-rating me-3">
+                                {% for i in "12345" %}
+                                    {% if forloop.counter <= hotel.rating %}
+                                        <i class="fas fa-star fa-lg"></i>
+                                    {% else %}
+                                        <i class="far fa-star fa-lg"></i>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            <span class="h4 mb-0">{{ hotel.rating|floatformat:1 }} / 5.0</span>
+                        </div>
+                        <p class="text-muted">Based on guest reviews</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <!-- Booking Card -->
+                <div class="card sticky-top" style="top: 100px; z-index: 1;">
+                    <div class="card-body">
+                        <h4 class="card-title">Book This Hotel</h4>
+                        <div class="mb-3">
+                            <span class="h3 text-primary">₹{{ hotel.price_per_night }}</span>
+                            <span class="text-muted">/night</span>
+                        </div>
+                        
+                        {% if hotel.approved %}
+                            {% if user.is_authenticated %}
+                                <form method="post" action="{% url 'hotel_detail' hotel.id %}" id="bookingForm">
+                                    {% csrf_token %}
+                                    <div class="mb-3">
+                                        <label class="form-label">Check-in</label>
+                                        <input type="date" class="form-control" name="check_in" id="checkIn" required onchange="calculatePrice()">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Check-out</label>
+                                        <input type="date" class="form-control" name="check_out" id="checkOut" required onchange="calculatePrice()">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Guests</label>
+                                        <select class="form-select" name="guests" id="guests" onchange="calculatePrice()">
+                                            <option value="1">1 Guest</option>
+                                            <option value="2">2 Guests</option>
+                                            <option value="3">3 Guests</option>
+                                            <option value="4">4 Guests</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3" id="priceDisplay">
+                                        <div class="alert alert-info">
+                                            <strong>Total Price: </strong>₹<span id="totalPrice">0</span>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <i class="fas fa-calendar-check me-2"></i>Book Now
+                                    </button>
+                                </form>
+                            {% else %}
+                                <a href="{% url 'login' %}?next={% url 'hotel_detail' hotel.id %}" class="btn btn-primary w-100">
+                                    <i class="fas fa-sign-in-alt me-2"></i>Login to Book
+                                </a>
+                                <p class="text-muted text-center mt-2 small">Don't have an account? <a href="{% url 'register' %}">Sign up</a></p>
+                            {% endif %}
+                        {% else %}
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>This hotel is pending approval and cannot be booked yet.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Owner Info -->
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <h5 class="card-title">Hotel Owner</h5>
+                        <p class="card-text">
+                            <i class="fas fa-user me-2"></i>{{ hotel.owner.get_full_name|default:hotel.owner.username }}
+                        </p>
+                        <p class="card-text">
+                            <i class="fas fa-envelope me-2"></i>{{ hotel.owner.email }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Share -->
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <h5 class="card-title">Share This Hotel</h5>
+                        <div class="d-flex gap-2">
+                            <a href="#" class="btn btn-outline-primary flex-grow-1">
+                                <i class="fab fa-facebook-f"></i>
+                            </a>
+                            <a href="#" class="btn btn-outline-info flex-grow-1">
+                                <i class="fab fa-twitter"></i>
+                            </a>
+                            <a href="#" class="btn btn-outline-success flex-grow-1">
+                                <i class="fab fa-whatsapp"></i>
+                            </a>
+                            <a href="#" class="btn btn-outline-secondary flex-grow-1">
+                                <i class="fas fa-link"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Back to Hotels -->
+        <div class="mt-4">
+            <a href="{% url 'hotels' %}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Hotels
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Gallery Modal -->
+<div class="modal fade" id="galleryModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="galleryModalImage" src="" alt="Gallery Image" class="img-fluid" style="max-height: 70vh;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function showGalleryImage(imageUrl) {
+    document.getElementById('galleryModalImage').src = imageUrl;
+}
+
+function calculatePrice() {
+    var pricePerNight = {{ hotel.price_per_night }};
+    var checkIn = document.getElementById('checkIn').value;
+    var checkOut = document.getElementById('checkOut').value;
+    var guests = document.getElementById('guests').value;
+    var totalPriceElement = document.getElementById('totalPrice');
+    
+    if (checkIn && checkOut) {
+        var startDate = new Date(checkIn);
+        var endDate = new Date(checkOut);
+        
+        // Calculate difference in days
+        var timeDiff = endDate.getTime() - startDate.getTime();
+        var numNights = Math.ceil(timeDiff / (1000 * 3600 * 24));
+        
+        if (numNights > 0) {
+            var total = pricePerNight * numNights * parseInt(guests);
+            totalPriceElement.textContent = total.toLocaleString();
+        } else {
+            totalPriceElement.textContent = '0';
+        }
+    } else {
+        totalPriceElement.textContent = '0';
+    }
+}
+
+// Initialize price calculation on page load
+document.addEventListener('DOMContentLoaded', function() {
+    calculatePrice();
+});
+</script>
+{% endblock %}

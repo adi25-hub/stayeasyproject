@@ -1,0 +1,154 @@
+i  {% extends 'base.html' %}
+
+{% block title %}StayEase - Find Your Perfect Stay{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 text-center">
+                <h1 class="display-4 fw-bold mb-4">Find Your Perfect Stay</h1>
+                <p class="lead mb-5">Discover amazing hotels at the best prices. Book your next adventure with StayEase.</p>
+                
+                <!-- Search Box -->
+                <div class="search-box">
+                    <form method="get" action="{% url 'hotels' %}">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-map-marker-alt"></i></span>
+                                    <input type="text" class="form-control" name="city" placeholder="City" required>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-calendar"></i></span>
+                                    <input type="date" class="form-control" name="check_in">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="fas fa-search me-2"></i>Search Hotels
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center section-title">Why Choose StayEase</h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-hotel"></i>
+                    </div>
+                    <h4>Quality Hotels</h4>
+                    <p class="text-muted">Hand-picked hotels with verified reviews and ratings.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-tags"></i>
+                    </div>
+                    <h4>Best Prices</h4>
+                    <p class="text-muted">Compare prices across multiple booking platforms.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-headset"></i>
+                    </div>
+                    <h4>24/7 Support</h4>
+                    <p class="text-muted">Round-the-clock customer support for your needs.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Hotels -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center section-title">Featured Hotels</h2>
+        {% if hotels %}
+            <div class="row g-4">
+                {% for hotel in hotels|slice:":6" %}
+                    <div class="col-md-4">
+                        <div class="hotel-card">
+                            <div class="hotel-card-img">
+                                {% if hotel.image %}
+                                    <img src="{{ hotel.image }}" alt="{{ hotel.name }}" style="width: 100%; height: 200px; object-fit: cover;">
+                                {% else %}
+                                    <i class="fas fa-hotel"></i>
+                                {% endif %}
+                            </div>
+                            <div class="hotel-card-body">
+                                <h5 class="card-title">{{ hotel.name }}</h5>
+                                <p class="text-muted mb-2">
+                                    <i class="fas fa-map-marker-alt me-1"></i>{{ hotel.city }}
+                                </p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="hotel-rating">
+                                        {% for i in "12345" %}
+                                            {% if forloop.counter <= hotel.rating %}
+                                                <i class="fas fa-star"></i>
+                                            {% else %}
+                                                <i class="far fa-star"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                        <span class="text-muted">({{ hotel.rating|floatformat:1 }})</span>
+                                    </div>
+                                    {% if hotel.approved %}
+                                        <span class="badge badge-approved">Approved</span>
+                                    {% else %}
+                                        <span class="badge badge-pending">Pending</span>
+                                    {% endif %}
+                                </div>
+                                <a href="{% url 'hotel_detail' hotel.id %}" class="btn btn-primary w-100 mt-3">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="text-center mt-5">
+                <a href="{% url 'hotels' %}" class="btn btn-outline-primary btn-lg">View All Hotels</a>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-hotel fa-4x text-muted mb-4"></i>
+                <h4>No Hotels Available</h4>
+                <p class="text-muted">Hotels will appear here once added by administrators.</p>
+                <a href="{% url 'hotels' %}" class="btn btn-primary mt-2">Browse Hotels</a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Call to Action -->
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 text-center">
+                <h2 class="mb-4">Ready to Start Your Journey?</h2>
+                <p class="text-muted mb-4">Join thousands of happy travelers who found their perfect stay with StayEase.</p>
+                {% if not user.is_authenticated %}
+                    <a href="{% url 'register' %}" class="btn btn-primary btn-lg me-2">Sign Up Now</a>
+                    <a href="{% url 'login' %}" class="btn btn-outline-primary btn-lg">Login</a>
+                {% else %}
+                    <a href="{% url 'hotels' %}" class="btn btn-primary btn-lg">Explore Hotels</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

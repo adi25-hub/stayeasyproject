@@ -1,0 +1,264 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - StayEase{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div class="container">
+        <h1 class="display-4">Welcome, {{ user.first_name|default:user.username }}!</h1>
+        <p class="lead">Manage your account and bookings</p>
+    </div>
+</div>
+
+<!-- Dashboard Content -->
+<section class="py-5">
+    <div class="container">
+        <!-- User Info Card -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-uppercase mb-1">My Profile</h6>
+                            <h3 class="mb-0">{{ user.get_full_name|default:user.username }}</h3>
+                            <p class="mb-0 mt-2"><i class="fas fa-envelope me-2"></i>{{ user.email }}</p>
+                            <p class="mb-0"><i class="fas fa-user-tag me-2"></i>{{ user.get_role_display }}</p>
+                        </div>
+                        <div>
+                            <i class="fas fa-user-circle fa-4x opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="dashboard-card stat-card" style="background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-uppercase mb-1">My Bookings</h6>
+                            <h3 class="mb-0">{{ bookings|length }}</h3>
+                            <p class="mb-0 mt-2">Active reservations</p>
+                        </div>
+                        <div>
+                            <i class="fas fa-calendar-check fa-4x opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                {% if user.role == 'owner' %}
+                    <div class="dashboard-card stat-card" style="background: linear-gradient(135deg, #e74c3c 0%, #f39c12 100%);">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-uppercase mb-1">My Hotels</h6>
+                                <h3 class="mb-0">{{ hotels|length }}</h3>
+                                <p class="mb-0 mt-2">Listed properties</p>
+                            </div>
+                            <div>
+                                <i class="fas fa-building fa-4x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="dashboard-card stat-card" style="background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-uppercase mb-1">Favorite Hotels</h6>
+                                <h3 class="mb-0">0</h3>
+                                <p class="mb-0 mt-2">Saved properties</p>
+                            </div>
+                            <div>
+                                <i class="fas fa-heart fa-4x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="row g-4 mb-5">
+            <div class="col-12">
+                <h4 class="mb-3">Quick Actions</h4>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{% url 'hotels' %}" class="btn btn-primary">
+                        <i class="fas fa-search me-2"></i>Browse Hotels
+                    </a>
+                    {% if user.role == 'owner' %}
+                        <a href="/admin/hotels/hotel/add/" class="btn btn-success" target="_blank">
+                            <i class="fas fa-plus me-2"></i>Add New Hotel
+                        </a>
+                    {% endif %}
+                    {% if user.is_superuser %}
+                        <a href="/admin/" class="btn btn-outline-primary" target="_blank">
+                            <i class="fas fa-cog me-2"></i>Admin Panel
+                        </a>
+                    {% endif %}
+                    <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#logoutModal">
+                        <i class="fas fa-sign-out-alt me-2"></i>Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hotels Section (for owners) -->
+        {% if user.role == 'owner' %}
+            <div class="row g-4 mb-5">
+                <div class="col-12">
+                    <h4 class="mb-3">My Hotels</h4>
+                    {% if hotels %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Hotel Name</th>
+                                        <th>City</th>
+                                        <th>Rating</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for hotel in hotels %}
+                                        <tr>
+                                            <td>{{ hotel.name }}</td>
+                                            <td>{{ hotel.city }}</td>
+                                            <td>
+                                                <span class="hotel-rating">
+                                                    {% for i in "12345" %}
+                                                        {% if forloop.counter <= hotel.rating %}
+                                                            <i class="fas fa-star"></i>
+                                                        {% else %}
+                                                            <i class="far fa-star"></i>
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                    ({{ hotel.rating|floatformat:1 }})
+                                                </span>
+                                            </td>
+                                            <td>
+                                                {% if hotel.approved %}
+                                                    <span class="badge badge-approved">Approved</span>
+                                                {% else %}
+                                                    <span class="badge badge-pending">Pending</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <a href="{% url 'hotel_detail' hotel.id %}" class="btn btn-sm btn-primary">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                                <a href="/admin/hotels/hotel/{{ hotel.id }}/change/" class="btn btn-sm btn-warning" target="_blank">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-hotel fa-3x text-muted mb-3"></i>
+                            <h5>No Hotels Yet</h5>
+                            <p class="text-muted">Start adding hotels to your account.</p>
+                            <a href="/admin/hotels/hotel/add/" class="btn btn-success" target="_blank">
+                                <i class="fas fa-plus me-2"></i>Add Your First Hotel
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Bookings Section -->
+        <div class="row g-4">
+            <div class="col-12">
+                <h4 class="mb-3">My Bookings</h4>
+                {% if bookings %}
+                    <div class="row">
+                        {% for booking in bookings %}
+                            <div class="col-12 mb-3">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <div class="row align-items-center">
+                                            <!-- Hotel Image -->
+                                            <div class="col-md-2">
+                                                {% if booking.hotel.image %}
+                                                    <img src="{{ booking.hotel.image }}" alt="{{ booking.hotel.name }}" class="img-fluid rounded" style="width: 100%; height: 100px; object-fit: cover;">
+                                                {% else %}
+                                                    <div class="bg-secondary rounded d-flex align-items-center justify-content-center" style="width: 100%; height: 100px;">
+                                                        <i class="fas fa-hotel fa-2x text-white"></i>
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                            
+                                            <!-- Booking Info -->
+                                            <div class="col-md-10">
+                                                <div class="row">
+                                                    <div class="col-md-3">
+                                                        <h5 class="mb-1">{{ booking.hotel.name }}</h5>
+                                                        <p class="text-muted small mb-0"><i class="fas fa-map-marker-alt me-1"></i>{{ booking.hotel.city }}</p>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <small class="text-muted">Check-in</small>
+                                                        <p class="mb-0 fw-bold">{{ booking.check_in }}</p>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <small class="text-muted">Check-out</small>
+                                                        <p class="mb-0 fw-bold">{{ booking.check_out }}</p>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <small class="text-muted">Guests</small>
+                                                        <p class="mb-0 fw-bold">{{ booking.guests }} Guest{% if booking.guests > 1 %}s{% endif %}</p>
+                                                    </div>
+                                                    <div class="col-md-3 text-end">
+                                                        <h4 class="text-primary mb-0">₹{{ booking.total_price }}</h4>
+                                                        <span class="badge bg-success">{{ booking.get_status_display }}</span>
+                                                        <p class="text-muted small mb-0">ID: #{{ booking.id }}</p>
+                                                    </div>
+                                                </div>
+                                                <hr>
+                                                <div class="d-flex justify-content-between">
+                                                    <small class="text-muted"><i class="fas fa-calendar me-1"></i>Booked: {{ booking.created_at|date:"M d, Y" }}</small>
+                                                    <a href="{% url 'hotel_detail' booking.hotel.id %}" class="btn btn-sm btn-outline-primary">View Hotel</a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                        <h5>No Bookings Yet</h5>
+                        <p class="text-muted">Start exploring hotels to make your first booking.</p>
+                        <a href="{% url 'hotels' %}" class="btn btn-primary">
+                            <i class="fas fa-search me-2"></i>Browse Hotels
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Logout Confirmation Modal -->
+<div class="modal fade" id="logoutModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Logout</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to logout?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <a href="{% url 'logout' %}" class="btn btn-danger">Logout</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
